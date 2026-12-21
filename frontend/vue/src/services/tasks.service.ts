@@ -6,7 +6,7 @@ export interface TimesheetsTask {
   id: number,
   user_id: number,
   project_id: number,
-  title: string,
+  name: string,
   description: string,
   code: string,
   deleted: boolean,
@@ -35,7 +35,7 @@ export class TasksService {
 
   async create(props: {
     project_id: number,
-    title: string,
+    name: string,
     code: string,
     description: string,
   }): Promise<boolean> {
@@ -80,7 +80,7 @@ export class TasksService {
 
   async update(params: {
     task_id: number,
-    title: string,
+    name: string,
     description: string,
     code: string,
   }): Promise<boolean> {

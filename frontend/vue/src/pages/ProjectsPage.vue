@@ -13,8 +13,8 @@ const mappedProjects = ref<Record<string, string>[]>([]);
 
 const columns: Array<TableColumn> = [
   {
-    label: 'Title',
-    attribute: 'title',
+    label: 'Name',
+    attribute: 'name',
   },
   {
     label: 'Code',
@@ -34,7 +34,7 @@ projects.value = await projectsService.getAll();
 mappedProjects.value = projects.value.map(p => ({
   'id': `${p.id}`,
   'user_id': `${p.user_id}`,
-  'title': p.title,
+  'name': p.name,
   'code': p.code,
   'description': p.description,
   'total_minutes': minutesToString(p.total_minutes || 0),
@@ -49,7 +49,7 @@ async function deleteProject(index: number) {
       mappedProjects.value = projects.value.map(p => ({
         'id': `${p.id}`,
         'user_id': `${p.user_id}`,
-        'title': p.title,
+        'name': p.name,
         'code': p.code,
         'description': p.description,
         'total_minutes': minutesToString(p.total_minutes || 0),
@@ -80,7 +80,7 @@ function goToProjectPage(index: number) {
       </div>
       <table-component 
         :columns="columns"
-        openObjectPageColumnAttribute="title"
+        openObjectPageColumnAttribute="name"
         :rows="mappedProjects"
         :delete-button="true"
         :update-button="true"

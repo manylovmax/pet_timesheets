@@ -232,7 +232,7 @@ async def get_records_for_period(body: RecordsFilter, access_token: Annotated[st
       'date': r.date,
       'comment': r.comment,
       'task_id': r.task_id,
-      'task_title': r.task.title,
+      'task_name': r.task.name,
     } for r in records]
 
   return {
@@ -244,7 +244,7 @@ async def get_records_for_period(body: RecordsFilter, access_token: Annotated[st
 # Projects API
 
 class ProjectCreate(BaseModel):
-  title: str
+  name: str
   description: str
   code: str
 
@@ -266,7 +266,7 @@ async def get_projects(access_token: Annotated[str | None, Header()] = None):
     stmt = (
         select(
             Project.id, 
-            Project.title, 
+            Project.name, 
             Project.description, 
             Project.code, 
             func.sum(Record.minutes).label("total_minutes")
@@ -291,7 +291,7 @@ async def get_projects(access_token: Annotated[str | None, Header()] = None):
     "success": True,
     "data": [{
         'id': row.id,
-        'title': row.title,
+        'name': row.name,
         'description': row.description,
         'code': row.code,
         'total_minutes': row.total_minutes
@@ -349,7 +349,7 @@ async def create_project(body: ProjectCreate, access_token: Annotated[str | None
       new_project = Project(
         user_id=user_id,
         description=body.description,
-        title=body.title,
+        name=body.name,
         code=body.code,
       )
       session.add(new_project)
@@ -423,7 +423,7 @@ async def update_project(body: ProjectUpdate, access_token: Annotated[str | None
         "message": "Project with the same code and project_id and user_id already exists and not deleted. Not deleted projects with the same code are prohibited.",
       }
 
-    project.title = body.title
+    project.name = body.name
     project.description = body.description
     project.code = body.code
     session.commit()
@@ -437,7 +437,7 @@ async def update_project(body: ProjectUpdate, access_token: Annotated[str | None
 
 class TaskCreate(BaseModel):
   project_id: Annotated[int, Field(gt=0)]
-  title: str
+  name: str
   description: str
   code: str
 
@@ -514,7 +514,7 @@ async def create_task(body: TaskCreate, access_token: Annotated[str | None, Head
       new_task = Task(
         user_id=user_id,
         description=body.description,
-        title=body.title,
+        name=body.name,
         code=body.code,
         project_id=body.project_id
       )
@@ -589,7 +589,7 @@ async def update_task(body: TaskUpdate, access_token: Annotated[str | None, Head
         "message": "Task with the same code and task_id and user_id already exists and not deleted. Not deleted tasks with the same code are prohibited.",
       }
     
-    task.title = body.title
+    task.name = body.name
     task.description = body.description
     task.code = body.code
     session.commit()
@@ -613,7 +613,7 @@ async def get_tasks(project_id: int, access_token: Annotated[str | None, Header(
     stmt = (
         select(
             Task.id, 
-            Task.title, 
+            Task.name, 
             Task.description, 
             Task.code, 
             func.coalesce(func.sum(Record.minutes), 0).label("total_minutes")
@@ -631,7 +631,7 @@ async def get_tasks(project_id: int, access_token: Annotated[str | None, Header(
     )
     results = [{
       'id': row.id,
-      'title': row.title,
+      'name': row.name,
       'description': row.description,
       'code': row.code,
       'total_minutes': row.total_minutes,

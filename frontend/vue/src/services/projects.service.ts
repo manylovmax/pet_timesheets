@@ -5,7 +5,7 @@ import config from "../constants";
 export interface TimesheetsProject {
   id: number,
   user_id: number,
-  title: string,
+  name: string,
   description: string,
   code: string,
   deleted: boolean,
@@ -33,7 +33,7 @@ export class ProjectsService {
   }
 
   async create(props: {
-    title: string,
+    name: string,
     code: string,
     description: string,
   }): Promise<boolean> {
@@ -78,7 +78,7 @@ export class ProjectsService {
 
   async update(params: {
     project_id: number,
-    title: string,
+    name: string,
     description: string,
     code: string,
   }): Promise<boolean> {

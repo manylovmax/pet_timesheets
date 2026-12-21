@@ -39,8 +39,9 @@ class Project(TimestampMixin, Base):
   __tablename__ = 'project'
   id: Mapped[int] = mapped_column(primary_key=True)
   user_id: Mapped[int] = mapped_column(nullable=False)
+  group_id: Mapped[int] = mapped_column(nullable=False)
   deleted: Mapped[bool] = mapped_column(default=False)
-  title: Mapped[str] = mapped_column(String(255))
+  name: Mapped[str] = mapped_column(String(255))
   code: Mapped[str] = mapped_column(String(255))
   description: Mapped[str] = mapped_column(Text)
   tasks: Mapped[List["Task"]] = relationship(
@@ -49,7 +50,7 @@ class Project(TimestampMixin, Base):
   )
 
   def __repr__(self) -> str:
-    return f"Project(id={self.id!r}, title={self.title!r}, code={self.code!r})"
+    return f"Project(id={self.id!r}, name={self.name!r}, code={self.code!r})"
 
 
 class Task(TimestampMixin, Base):
@@ -57,7 +58,7 @@ class Task(TimestampMixin, Base):
   id: Mapped[int] = mapped_column(primary_key=True)
   user_id: Mapped[int] = mapped_column(nullable=False)
   deleted: Mapped[bool] = mapped_column(default=False)
-  title: Mapped[str] = mapped_column(String(255))
+  name: Mapped[str] = mapped_column(String(255))
   code: Mapped[str] = mapped_column(String(255))
   description: Mapped[str] = mapped_column(Text)
   project_id: Mapped[int] = mapped_column(ForeignKey("project.id"))
@@ -68,5 +69,5 @@ class Task(TimestampMixin, Base):
   )
 
   def __repr__(self) -> str:
-    return f"Task(id={self.id!r}, title={self.title!r}, code={self.code!r})"
+    return f"Task(id={self.id!r}, name={self.name!r}, code={self.code!r})"
   

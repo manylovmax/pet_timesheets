@@ -12,7 +12,7 @@ const route = useRoute();
 const projectId = Number(route.params.id);
 const projectsService = new ProjectsService();
 const project = await projectsService.get(projectId);
-const title = ref(project?.title || '');
+const name = ref(project?.name || '');
 const code = ref(project?.code || '');
 const description = ref(project?.description || '');
 const tasksService = new TasksService();
@@ -21,8 +21,8 @@ const mappedTasks = ref<Record<string, string>[]>([]);
 
 const columns: Array<TableColumn> = [
   {
-    label: 'Title',
-    attribute: 'title',
+    label: 'Name',
+    attribute: 'name',
   },
   {
     label: 'Code',
@@ -42,7 +42,7 @@ tasks.value = await tasksService.getAllForProject(projectId);
 mappedTasks.value = tasks.value.map(t => ({
   'id': `${t.id}`,
   'user_id': `${t.user_id}`,
-  'title': t.title,
+  'name': t.name,
   'code': t.code,
   'description': t.description,
   'total_minutes': minutesToString(t.total_minutes || 0),
@@ -57,7 +57,7 @@ async function deleteTask(index: number) {
       mappedTasks.value = tasks.value.map(t => ({
         'id': `${t.id}`,
         'user_id': `${t.user_id}`,
-        'title': t.title,
+        'name': t.name,
         'code': t.code,
         'description': t.description,
         'total_minutes': minutesToString(t.total_minutes || 0),
@@ -78,7 +78,7 @@ function goToUpdatePage(index: number) {
       <div class="flex place-items-end gap-4">
         <div>Project</div>
         <div class="flex place-items-end gap-4">
-          <div class="text-2xl">{{ title }}</div>
+          <div class="text-2xl">{{ name }}</div>
           <div>({{ code }})</div>
         </div>
       </div>

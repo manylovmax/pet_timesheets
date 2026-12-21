@@ -6,7 +6,7 @@ export interface TimesheetsRecord {
   id: number,
   user_id: number,
   task_id: number,
-  task_title?: string,
+  task_name?: string,
   minutes: number,
   date: string,
   comment: string,

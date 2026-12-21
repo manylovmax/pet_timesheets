@@ -14,23 +14,23 @@ const projectId = Number(route.params.id);
 const taskId = Number(route.params.taskId);
 const projectsService = new ProjectsService();
 const project = await projectsService.get(projectId);
-const projectTitle = ref(project?.title || '');
+const projectName = ref(project?.name || '');
 
 const tasksService = new TasksService();
 const task = await tasksService.get(taskId);
-const title = ref(task?.title || '');
+const name = ref(task?.name || '');
 const code = ref(task?.code || '');
 const description = ref(task?.description || '');
 
-const titleErrors = ref<string[]>([]);
+const nameErrors = ref<string[]>([]);
 const codeErrors = ref<string[]>([]);
 const isValid = ref<boolean>(false);
 
-watch(title, () => {
-  if (!title.value)
-    titleErrors.value = ['This field is required'];
+watch(name, () => {
+  if (!name.value)
+    nameErrors.value = ['This field is required'];
   else
-    titleErrors.value = [];
+    nameErrors.value = [];
 }, { immediate: true });
 
 watch(code, () => {
@@ -40,8 +40,8 @@ watch(code, () => {
     codeErrors.value = [];
 }, { immediate: true });
 
-watch([titleErrors, codeErrors], () => {
-  isValid.value = !Boolean(titleErrors.value.length || codeErrors.value.length);
+watch([nameErrors, codeErrors], () => {
+  isValid.value = !Boolean(nameErrors.value.length || codeErrors.value.length);
 }, { immediate: true });
 
 async function onSave() {
@@ -50,7 +50,7 @@ async function onSave() {
 
   const result = await tasksService.update({
     task_id: taskId,
-    title: title.value,
+    name: name.value,
     code: code.value,
     description: description.value,
   });
@@ -64,12 +64,12 @@ async function onSave() {
       <div 
         class="bg-gray-200 rounded-2xl p-4 flex flex-col gap-4 items-center z-10 relative w-[360px] sm:w-[400px]">
 
-        <div>Update task for project {{ projectTitle }}</div>
+        <div>Update task for project {{ projectName }}</div>
 
         <InputComponent 
           type="text"
-          label="Title"
-          v-model="title"
+          label="name"
+          v-model="name"
         />
 
         <InputComponent 

@@ -18,7 +18,7 @@ const recordsService = new RecordsService();
 const tasksService = new TasksService();
 
 interface weekDay {
-  title: string;
+  name: string;
   date: number;
   month: number;
   year: number;
@@ -82,7 +82,7 @@ initializeWeekdays(currentDate);
 refreshRecords();
 const tasks = await tasksService.getAll();
 if (tasks.length) {
-  taskOptions.value = tasks.map(t => ({id: t.id, title: t.title}));
+  taskOptions.value = tasks.map(t => ({id: t.id, name: t.name}));
 }
 
 function initializeWeekdays(startDay: Date) {
@@ -94,7 +94,7 @@ function initializeWeekdays(startDay: Date) {
     const date = new Date(startDay);
     date.setDate(startDay.getDate() - daysToSubtract + i)// remove the daysToSubtract term to start from Sunday
     weekDays.push({
-    title: date.toLocaleDateString('en-US', { weekday: 'long' }), 
+    name: date.toLocaleDateString('en-US', { weekday: 'long' }), 
     date: date.getDate(),
     month: date.getMonth() + 1,
     year: date.getFullYear(),
@@ -253,7 +253,7 @@ async function goToNextWeek() {
     >
       <div class="flex justify-between gap-8 mb-2">
         <div class="flex gap-4">
-          <div>{{ weekDay.title }}</div>
+          <div>{{ weekDay.name }}</div>
           <div>{{ weekDay.date }}</div>
         </div>
         <div>{{ minutesToString(weekDay.totalMinutes) }}</div>
@@ -265,7 +265,7 @@ async function goToNextWeek() {
           class="p-2 rounded-xl cursor-pointer border-gray-200 border-2 bg-white"
           @click="onEdit(record.id)"  
         >
-          <div>{{ record.task_title }}</div>
+          <div>{{ record.task_name }}</div>
           <div>{{ minutesToString(record.minutes) }}</div>
           <div>{{ record.comment }}</div>
         </div>

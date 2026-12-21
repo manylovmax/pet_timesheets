@@ -12,19 +12,19 @@ const projectId = Number(route.params.id);
 
 const projectsService = new ProjectsService();
 const project = await projectsService.get(projectId);
-const title = ref(project?.title || '');
+const name = ref(project?.name || '');
 const code = ref(project?.code || '');
 const description = ref(project?.description || '');
 
-const titleErrors = ref<string[]>([]);
+const nameErrors = ref<string[]>([]);
 const codeErrors = ref<string[]>([]);
 const isValid = ref<boolean>(false);
 
-watch(title, () => {
-  if (!title.value)
-    titleErrors.value = ['This field is required'];
+watch(name, () => {
+  if (!name.value)
+    nameErrors.value = ['This field is required'];
   else
-    titleErrors.value = [];
+    nameErrors.value = [];
 }, { immediate: true });
 
 watch(code, () => {
@@ -34,8 +34,8 @@ watch(code, () => {
     codeErrors.value = [];
 }, { immediate: true });
 
-watch([titleErrors, codeErrors], () => {
-  isValid.value = !Boolean(titleErrors.value.length || codeErrors.value.length);
+watch([nameErrors, codeErrors], () => {
+  isValid.value = !Boolean(nameErrors.value.length || codeErrors.value.length);
 }, { immediate: true });
 
 async function onSave() {
@@ -44,7 +44,7 @@ async function onSave() {
 
   const result = await projectsService.update({
     project_id: projectId,
-    title: title.value,
+    name: name.value,
     code: code.value,
     description: description.value,
   });
@@ -62,9 +62,9 @@ async function onSave() {
 
         <InputComponent 
           type="text"
-          label="Title"
-          v-model="title"
-          :errors="titleErrors"
+          label="Name"
+          v-model="name"
+          :errors="nameErrors"
         />
 
         <InputComponent 
