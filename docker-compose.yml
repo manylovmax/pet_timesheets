@@ -57,21 +57,12 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      
-  frontend_angular:
-    build: frontend/angular/
-    ports: 
-      - 8081:80
-  
-  frontend_vue:
-    build: frontend/vue/
-    ports: 
-      - 8082:80
-  
-  frontend_react:
-    build: frontend/react/
-    ports: 
-      - 8083:80
+    
+    frontend_vue:
+      build: frontend/vue/
+      ports: 
+        - 8082:80
+    
 
 volumes:
   timesheets_postgres_data:
