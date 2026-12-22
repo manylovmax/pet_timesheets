@@ -28,7 +28,9 @@ class User(TimestampMixin, OrmBase):
   password_hash: Mapped[str]
 
   tokens: Mapped[List["Token"]] = relationship(back_populates="user", cascade="all")
-  groups: Mapped[List["Group"]] = relationship(back_populates="user", cascade="all")
+  roles: Mapped[List["Role"]] = relationship(back_populates="user", cascade="all")
+  
+  own_groups = Mapped[List["Group"]] = relationship()
 
   def __repr__(self) -> str:
     return f"User(id={self.id!r}, fullname={self.fullname!r}, email={self.email!r})"
@@ -52,14 +54,17 @@ class Token(TimestampMixin, OrmBase):
 class Group(TimestampMixin, OrmBase):
   __tablename__ = 'group'
   id: Mapped[int] = mapped_column(primary_key=True)
-
   owner_id: Mapped[int] = mapped_column(ForeignKey('user.id'))
-  owner: Mapped["User"] = relationship(back_populates="groups")
-
   name: Mapped[str]
+
+  roles: Mapped[List["Role"]] = relationship(back_populates="group")
 
   def __repr__(self) -> str:
     return f"Group(id={self.id!r}, owner_id={self.owner_id!r}, name={self.name!r})"
+
+
+ROLE_TYPE_ADMIN = "ADMIN"
+ROLE_TYPE_BASIC = "BASIC"
 
 
 class RoleType(TimestampMixin, OrmBase):
@@ -67,7 +72,7 @@ class RoleType(TimestampMixin, OrmBase):
   id: Mapped[int] = mapped_column(primary_key=True)
   name: Mapped[str]
 
-  roles: Mapped[List["Role"]] = relationship(back_populates="role_type", cascade="all")
+  roles: Mapped[List["Role"]] = relationship(back_populates="type")
 
   def __repr__(self) -> str:
     return f"RoleType(id={self.id!r}, name={self.name!r})"
@@ -82,6 +87,9 @@ class Role(TimestampMixin, OrmBase):
 
   type_id: Mapped[int] = mapped_column(ForeignKey('role_type.id'))
   type: Mapped[int]= relationship(back_populates="roles")
+
+  group_id: Mapped[int] = mapped_column(ForeignKey('group.id'))
+  group: Mapped[List["Group"]] = relationship(back_populates="roles")
 
   constant: Mapped[bool]
   
