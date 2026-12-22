@@ -16,12 +16,11 @@ from uuid import uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, InvalidHashError
 
-from auth_service.models import User, Token
+from auth_service.models import User, Token, Group, Role, RoleType, ROLE_TYPE_ADMIN
 
 # Set the desired time zone
 os.environ['TZ'] = 'Europe/Moscow'
 time.tzset()
-ph = PasswordHasher()
 
 email_pattern = re.compile("^[\w\d_.+-]+@[\w\d_.+-]+\.[\w\d_.+-]+$")
 
@@ -117,8 +116,19 @@ async def signup(response: Response, form: SignupBody):
     }
   
   with Session(engine) as session:
+    stmt = select(RoleType).where(RoleType.name == ROLE_TYPE_ADMIN)
+    try:
+      role_type_admin = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Cannot find admin role type."
+      }
+
     access_token = generate_token()
     refresh_token = generate_token()
+    ph = PasswordHasher()
     new_user = User(
       fullname=user_dict.fullname,
       email=user_dict.email,
@@ -126,7 +136,9 @@ async def signup(response: Response, form: SignupBody):
       tokens=[
         Token(value=access_token, type=TokenType.access.value, expires=datetime.now() + timedelta(hours=24)),
         Token(value=refresh_token, type=TokenType.refresh.value, expires=datetime.now() + timedelta(days=7)),
-      ]
+      ],
+      groups=[Group(name=user_dict.email)],
+      roles=[Role(type=role_type_admin, constant=True)]
     )
     session.add(new_user)
     session.commit()
@@ -154,6 +166,7 @@ async def login(response: Response, form: LoginBody):
         MESSAGE_NAME: "Wrong email or password.",
       }
     try:
+      ph = PasswordHasher()
       ph.verify(hash, login_dict.password)
       if ph.check_needs_rehash(hash):
         user.password_hash = ph.hash(login_dict.password)
