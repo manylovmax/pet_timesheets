@@ -1,6 +1,5 @@
 import os
 import time
-import bcrypt
 import re
 
 from datetime import datetime, timedelta
@@ -14,11 +13,15 @@ from typing import Annotated
 from enum import Enum
 from uuid import uuid4
 
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError, InvalidHashError
+
 from auth_service.models import User, Token
 
 # Set the desired time zone
 os.environ['TZ'] = 'Europe/Moscow'
 time.tzset()
+ph = PasswordHasher()
 
 email_pattern = re.compile("^[\w\d_.+-]+@[\w\d_.+-]+\.[\w\d_.+-]+$")
 
@@ -52,9 +55,9 @@ app.add_middleware(
 )
 
 engine = create_engine(
-  # "sqlite:////app/sqlite.db", connect_args={"autocommit": False}
-  # "sqlite:////home/user/projects/pet_timesheets/backend/auth/sqlite.db", connect_args={"autocommit": False}
   "postgresql+psycopg://auth:easypass@auth_db:5432/auth"
+  # "postgresql+psycopg://auth:easypass@0.0.0.0:55432/auth"
+
 )
 
 
@@ -90,12 +93,6 @@ class LoginBody(BaseModel):
   password: Annotated[str, Field(min_length=PASSWORD_MIN_LENGTH), AfterValidator(no_whitespace)]
 
 
-def get_hashed_password(plain_text_password):
-    return bcrypt.hashpw(plain_text_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
-def check_password(plain_text_password, hashed_password):
-    return bcrypt.checkpw(plain_text_password.encode('utf-8'), hashed_password)
-
 def generate_token():
   return str(uuid4())
 
@@ -125,7 +122,7 @@ async def signup(response: Response, form: SignupBody):
     new_user = User(
       fullname=user_dict.fullname,
       email=user_dict.email,
-      password_hash=get_hashed_password(user_dict.password),
+      password_hash=ph.hash(user_dict.password),
       tokens=[
         Token(value=access_token, type=TokenType.access.value, expires=datetime.now() + timedelta(hours=24)),
         Token(value=refresh_token, type=TokenType.refresh.value, expires=datetime.now() + timedelta(days=7)),
@@ -156,13 +153,18 @@ async def login(response: Response, form: LoginBody):
         SUCCESS_FLAG_NAME: False,
         MESSAGE_NAME: "Wrong email or password.",
       }
-  
-  if (not check_password(login_dict.password, user.password_hash.encode('utf-8'))):
-    response.status_code = status.HTTP_404_NOT_FOUND
-    return {
-      SUCCESS_FLAG_NAME: False,
-      MESSAGE_NAME: "Wrong email or password.",
-    }
+    try:
+      ph.verify(hash, login_dict.password)
+      if ph.check_needs_rehash(hash):
+        user.password_hash = ph.hash(login_dict.password)
+        session.commit()
+
+    except (VerifyMismatchError, InvalidHashError):
+      response.status_code = status.HTTP_404_NOT_FOUND
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Wrong email or password.",
+      }
   
   with Session(engine) as session:
     # # удалить старые токены
