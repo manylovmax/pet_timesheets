@@ -129,6 +129,7 @@ async def signup(response: Response, form: SignupBody):
     access_token = generate_token()
     refresh_token = generate_token()
     ph = PasswordHasher()
+    group = Group(name=user_dict.email)
     new_user = User(
       fullname=user_dict.fullname,
       email=user_dict.email,
@@ -137,8 +138,8 @@ async def signup(response: Response, form: SignupBody):
         Token(value=access_token, type=TokenType.access.value, expires=datetime.now() + timedelta(hours=24)),
         Token(value=refresh_token, type=TokenType.refresh.value, expires=datetime.now() + timedelta(days=7)),
       ],
-      groups=[Group(name=user_dict.email)],
-      roles=[Role(type=role_type_admin, constant=True)]
+      groups=[group],
+      roles=[Role(type=role_type_admin, group=group, constant=True)]
     )
     session.add(new_user)
     session.commit()
