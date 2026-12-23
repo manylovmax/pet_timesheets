@@ -86,10 +86,10 @@ class Role(TimestampMixin, OrmBase):
   user: Mapped["User"] = relationship(back_populates="roles")
 
   type_id: Mapped[int] = mapped_column(ForeignKey('role_type.id'))
-  type: Mapped[int]= relationship(back_populates="roles")
+  type: Mapped["RoleType"]= relationship(back_populates="roles")
 
   group_id: Mapped[int] = mapped_column(ForeignKey('group.id'))
-  group: Mapped[List["Group"]] = relationship(back_populates="roles")
+  group: Mapped["Group"] = relationship(back_populates="roles")
 
   constant: Mapped[bool]
   
