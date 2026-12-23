@@ -346,11 +346,15 @@ async def get_self(response: Response, access_token: Annotated[str | None, Heade
       }
 
     user = token.user
-  mapped_user = {
-    'id': user.id,
-    'email': user.email,
-    'fullname': user.fullname,
-  }
+    mapped_user = {
+      'id': user.id,
+      'email': user.email,
+      'fullname': user.fullname,
+      'roles': [{
+        'group': r.group.name,
+        'roleType': r.type.name,
+      } for r in user.roles]
+    }
 
   return {
     SUCCESS_FLAG_NAME: True,
