@@ -2,12 +2,12 @@ import os
 import time
 import re
 
+from collections import defaultdict
 from datetime import datetime, timedelta
 from fastapi import FastAPI, status, Response, Header
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, select, delete
-from sqlalchemy.orm import Session
-from sqlalchemy import exc
+from sqlalchemy import create_engine, select, delete, func, and_, exc
+from sqlalchemy.orm import Session, aliased
 from pydantic import BaseModel, Field, BeforeValidator, AfterValidator
 from typing import Annotated
 from enum import Enum
@@ -23,6 +23,7 @@ os.environ['TZ'] = 'Europe/Moscow'
 time.tzset()
 
 email_pattern = re.compile("^[\w\d_.+-]+@[\w\d_.+-]+\.[\w\d_.+-]+$")
+TeamMember = aliased(User, name="team_member")
 
 EMAIL_MIN_LENGTH = 6
 PASSWORD_MIN_LENGTH = 8
@@ -334,4 +335,63 @@ async def get_self(response: Response, access_token: Annotated[str | None, Heade
   return {
     SUCCESS_FLAG_NAME: True,
     "data": mapped_user,
+  }
+
+
+@app.get("/groups")
+async def get_groups(response: Response, access_token: Annotated[str | None, Header()] = None):
+  token = None
+  with Session(engine) as session:
+    stmt = select(Token).where(Token.type == TokenType.access.value, Token.value == access_token, Token.expires >= datetime.now())
+    try:
+      token = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Wrong access token or access token expired.",
+      }
+
+    user = token.user
+    # step 1: retrieve groups ids of the groups that the user belongs to
+    stmt = (
+      select(
+        Role.user_id,
+        Group.name.label("group_name"),
+        Group.id.label("group_id"),
+      )
+      .outerjoin(Group, Role.group_id == Group.id)
+      .where(Role.user_id == user.id,)
+    )
+    roles_and_groups = session.execute(stmt).all()
+
+    # step2: retrieve users, along with their roles and the groups they belong to, who are members of the same groups
+    stmt = (
+      select(
+        Role.user_id,
+        User.email,
+        RoleType.name.label("role_name"),
+        Group.name.label("group_name"),
+        Role.constant,
+      )
+      .outerjoin(RoleType, Role.type_id == RoleType.id)
+      .outerjoin(Group, Role.group_id == Group.id)
+      .outerjoin(User, Role.user_id == User.id)
+      .where(Group.id.in_([row['group_id'] for row in roles_and_groups]))
+    )
+    teams = session.execute(stmt).all()
+
+    # step 3: create a dict with groups as keys and dicts of user info as values
+    groups = defaultdict(list)
+    for row in teams:
+      groups[row["group_name"]].append({
+        "email": row["email"],
+        "group": row["group_name"],
+        "role": row["role_name"],
+        "constantRole": row["constant"]
+      })
+
+  return {
+    SUCCESS_FLAG_NAME: True,
+    "data": dict(groups),
   }
