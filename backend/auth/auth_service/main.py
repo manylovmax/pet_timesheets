@@ -306,31 +306,6 @@ async def refresh(refresh_token: str, response: Response):
   }
 
 
-@app.get("/users")
-async def get_users(response: Response, access_token: Annotated[str | None, Header()] = None):
-  token = get_access_token(access_token)
-  if not token:
-    response.status_code = status.HTTP_403_FORBIDDEN
-    return {
-      SUCCESS_FLAG_NAME: False,
-      MESSAGE_NAME: "Wrong access token or access token expired.",
-    }
-  
-  with Session(engine) as session:
-    stmt = select(User)
-    users = session.scalars(stmt).all()
-    mapped_users = [{
-      'id': user.id,
-      'email': user.email,
-      'fullname': user.fullname,
-    } for user in users]
-
-  return {
-    SUCCESS_FLAG_NAME: True,
-    "data": mapped_users
-  }
-
-
 @app.get("/self")
 async def get_self(response: Response, access_token: Annotated[str | None, Header()] = None):
   token = None
