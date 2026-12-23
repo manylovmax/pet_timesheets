@@ -16,7 +16,7 @@ from uuid import uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, InvalidHashError
 
-from auth_service.models import User, Token, Group, Role, RoleType, ROLE_TYPE_ADMIN
+from auth_service.models import User, Token, Group, Role, RoleType, ROLE_TYPE_ADMIN, ROLE_TYPE_BASIC
 
 # Set the desired time zone
 os.environ['TZ'] = 'Europe/Moscow'
@@ -394,4 +394,71 @@ async def get_groups(response: Response, access_token: Annotated[str | None, Hea
   return {
     SUCCESS_FLAG_NAME: True,
     "data": dict(groups),
+  }
+
+
+class InviteBody(BaseModel):
+  groupName: Annotated[str, Field(min_length=1), BeforeValidator(truncate)]
+  email: Annotated[str, Field(min_length=EMAIL_MIN_LENGTH), AfterValidator(no_whitespace), AfterValidator(check_email)]
+
+
+@app.post("/invite")
+async def invite_to_group(form: InviteBody, response: Response, access_token: Annotated[str | None, Header()] = None):
+  token = None
+  with Session(engine) as session:
+    stmt = select(Token).where(Token.type == TokenType.access.value, Token.value == access_token, Token.expires >= datetime.now())
+    try:
+      token = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Wrong access token or access token expired.",
+      }
+    # step 1: check if the sender has admin role
+    sender = token.user
+    stmt = (
+      select(
+        Role.user_id,
+        RoleType.name.label("role_name"),
+        Group.name.label("group_name"),
+      )
+      .join(RoleType, Role.type_id == RoleType.id)
+      .join(Group, Role.group_id == Group.id)
+      .where(and_(
+        RoleType.name == ROLE_TYPE_ADMIN, 
+        Role.user_id == sender.id,
+        Group.name == form.groupName
+      ))
+    )
+    role = session.execute(stmt).all()
+    if not role:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "You have to be admin to invite others",
+      }
+    # step 2: check if the recipient is registred
+    recipient_query = select(User).where(User.email == form.email)
+    role_type_query = select(RoleType).where(RoleType.name == ROLE_TYPE_BASIC)
+    group_query = select(Group).where(Group.name == form.groupName)
+    try:
+      recipient = session.scalars(recipient_query).one()
+      role_type = session.scalars(role_type_query).one()
+      group = session.scalars(group_query).one()
+    except exc.NoResultFound:
+      pass
+    else:
+      # step 3: add the role to the recipient 
+      new_role = Role(
+        user=recipient,
+        type=role_type,
+        group=group,
+      )
+      session.add(new_role)
+      session.commit()
+    
+  return {
+    SUCCESS_FLAG_NAME: True,
+    MESSAGE_NAME: "If the recipient is registred, they are added to the group",
   }
