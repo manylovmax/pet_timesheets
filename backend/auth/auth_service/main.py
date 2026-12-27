@@ -491,4 +491,66 @@ async def get_invite_tokens(response: Response, access_token: Annotated[str | No
         "value": it["value"],
       } for it in results]
     }
+
+
+class InviteTokenBody(BaseModel):
+  token: Annotated[str, Field(min_length=1), BeforeValidator(truncate)]
+
+
+@app.post("invite-submit")
+async def post_invite_submit(form: InviteTokenBody, response: Response, access_token: Annotated[str | None, Header()] = None):
+  token = None
+  with Session(engine) as session:
+    stmt = select(Token).where(Token.type == TokenType.access.value, Token.value == access_token, Token.expires >= datetime.now())
+    try:
+      token = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Wrong access token or access token expired.",
+      }
+
+    stmt = (
+      select(
+        Group.name.label("group_name"),
+        Group.id.label("group_id"),
+        InviteToken.value
+      )
+      .join(Group, Group.id == InviteToken.group_id)
+      .where(and_(
+        InviteToken.value == form.token,
+        InviteToken.expires >= datetime.now(),
+      ))
+    )
+    results = session.execute(stmt).all()
+    if (len(results) == 0):
+      response.status_code = status.HTTP_404_NOT_FOUND
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "No requested tokens found"
+      }
+    
+    role_type=None
+    stmt = select(RoleType).where(RoleType.name == ROLE_TYPE_BASIC)
+    try:
+      role_type = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Cannot find basic role type",
+      }
+
+    role = Role(
+      user = token.user,
+      group_id=results[0]["group_id"],
+      type=role_type,
+      constant=False,
+    )
+    session.commit()
+
+  return {
+    SUCCESS_FLAG_NAME: True
+  }
   
