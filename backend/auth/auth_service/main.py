@@ -455,3 +455,40 @@ async def generate_invite_token(form: InviteBody, response: Response, access_tok
     "data": invite_token.value,
   }
 
+@app.get("invite-tokens")
+async def get_invite_tokens(response: Response, access_token: Annotated[str | None, Header()] = None):
+  token = None
+  with Session(engine) as session:
+    stmt = select(Token).where(Token.type == TokenType.access.value, Token.value == access_token, Token.expires >= datetime.now())
+    try:
+      token = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Wrong access token or access token expired.",
+      }
+
+    stmt = (
+      select(
+        Group.name.label("group_name"),
+        Group.id.label("group_id"),
+        InviteToken.value
+      )
+      .join(Group, Group.id == InviteToken.group_id)
+      .where(and_(
+        InviteToken.user_id == token.user.id,
+        InviteToken.expires >= datetime.now(),
+      ))
+    )
+    results = session.execute(stmt).all()
+    
+    return {
+      SUCCESS_FLAG_NAME: True,
+      "data": [{
+        "group_name": it["group_name"],
+        "group_id": it["group_id"],
+        "value": it["value"],
+      } for it in results]
+    }
+  
