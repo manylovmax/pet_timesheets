@@ -95,3 +95,22 @@ class Role(TimestampMixin, OrmBase):
   
   def __repr__(self) -> str:
     return f"Role(id={self.id!r}, user_id={self.user_id!r}, type={self.type.title!r}, constant={self.constant!r})"
+
+
+class InviteToken(TimestampMixin, OrmBase):
+  __tablename__ = 'invite_token'
+  id: Mapped[int] = mapped_column(primary_key=True)
+
+  user_id: Mapped[int] = mapped_column(ForeignKey('user.id'))
+  user: Mapped["User"] = relationship()
+
+  group_id: Mapped[int] = mapped_column(ForeignKey('group.id'))
+  group: Mapped["Group"] = relationship()
+
+  value: Mapped[str]
+  expires: Mapped[datetime]
+
+  def __repr__(self) -> str:
+    return f"InviteToken(id={self.id!r}, user_id={self.user_id!r}, group_id={self.group_id!r}, value={self.value!r})"
+
+  

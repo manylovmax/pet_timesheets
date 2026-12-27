@@ -16,7 +16,7 @@ from uuid import uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, InvalidHashError
 
-from auth_service.models import User, Token, Group, Role, RoleType, ROLE_TYPE_ADMIN, ROLE_TYPE_BASIC
+from auth_service.models import InviteToken, User, Token, Group, Role, RoleType, ROLE_TYPE_ADMIN, ROLE_TYPE_BASIC
 
 # Set the desired time zone
 os.environ['TZ'] = 'Europe/Moscow'
@@ -394,5 +394,64 @@ async def get_groups(response: Response, access_token: Annotated[str | None, Hea
   return {
     SUCCESS_FLAG_NAME: True,
     "data": dict(groups),
+  }
+
+class InviteBody(BaseModel):
+  group_name: Annotated[str, Field(min_length=1), BeforeValidator(truncate)]
+
+@app.post("/invite-token")
+async def generate_invite_token(form: InviteBody, response: Response, access_token: Annotated[str | None, Header()] = None):
+  token = None
+  with Session(engine) as session:
+    stmt = select(Token).where(Token.type == TokenType.access.value, Token.value == access_token, Token.expires >= datetime.now())
+    try:
+      token = session.scalars(stmt).one()
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Wrong access token or access token expired.",
+      }
+
+    # retrieve role with type Admin and group that matches requested one and user that matches one from access token
+    stmt = (
+      select(
+        Role.user_id,
+        User.email,
+        RoleType.name.label("role_name"),
+        Group.name.label("group_name"),
+        Group.id.label("group_id"),
+        Role.constant,
+      )
+      .outerjoin(RoleType, Role.type_id == RoleType.id)
+      .outerjoin(Group, Role.group_id == Group.id)
+      .outerjoin(User, Role.user_id == User.id)
+      .where(and_(
+        User.id == token.user.id,
+        Group.name == form.group_name,
+        RoleType == ROLE_TYPE_ADMIN,
+      ))
+    )
+    try:
+      result = session.execute(stmt).one()
+    except exc.MultipleResultsFound:
+      response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "Multiple admin roles for the same group found",
+      }
+    except exc.NoResultFound:
+      response.status_code = status.HTTP_403_FORBIDDEN
+      return {
+        SUCCESS_FLAG_NAME: False,
+        MESSAGE_NAME: "No admin role found for the requested group",
+      }
+    group_id = result["group_id"]
+    invite_token = InviteToken(user=user, group_id=group_id, value=generate_token(), expires=datetime.now() + timedelta(days=2))
+    session.commit()
+
+  return {
+    SUCCESS_FLAG_NAME: True,
+    "data": invite_token.value,
   }
 
