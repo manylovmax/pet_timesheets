@@ -447,7 +447,7 @@ async def generate_invite_token(form: InviteBody, response: Response, access_tok
         MESSAGE_NAME: "No admin role found for the requested group",
       }
     group_id = result["group_id"]
-    invite_token = InviteToken(user=user, group_id=group_id, value=generate_token(), expires=datetime.now() + timedelta(days=2))
+    invite_token = InviteToken(user=token.user, group_id=group_id, value=generate_token(), expires=datetime.now() + timedelta(days=2))
     session.commit()
 
   return {
