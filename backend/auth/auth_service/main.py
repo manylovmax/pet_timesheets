@@ -548,6 +548,7 @@ async def post_invite_submit(form: InviteTokenBody, response: Response, access_t
       type=role_type,
       constant=False,
     )
+    session.add(role)
     session.commit()
 
   return {
